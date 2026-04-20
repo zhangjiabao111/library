@@ -72,7 +72,7 @@ onMounted(() => {
             <el-icon><User /></el-icon>
             <span style="margin-left: 4px;">{{ userStore.currentUser?.name }}</span>
           </span>
-          <el-button text type="danger" @click="handleLogout">
+          <el-button link type="danger" @click="handleLogout">
             <el-icon><SwitchButton /></el-icon>
             退出登录
           </el-button>

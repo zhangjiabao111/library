@@ -227,7 +227,7 @@ onMounted(() => {})
                 <el-button
                   v-if="['pending', 'confirmed'].includes(reservation.status)"
                   type="danger"
-                  text
+                  link
                   @click="handleCancel(reservation)"
                 >
                   取消预约
