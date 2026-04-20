@@ -165,7 +165,7 @@ onMounted(() => {})
           <el-button
             type="danger"
             size="small"
-            text
+            link
             @click="item.seat && handleRemoveFavorite(item.seat.id)"
           >
             取消收藏
