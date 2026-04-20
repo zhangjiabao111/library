@@ -1,24 +1,21 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue'
-import { useRouter } from 'vue-router'
+import { ref, onMounted } from 'vue'
+import { useRouter, useRoute } from 'vue-router'
 import { ElMessageBox } from 'element-plus'
 import { useUserStore } from '@/stores/user'
 
 const router = useRouter()
+const route = useRoute()
 const userStore = useUserStore()
 
-const activeMenu = ref('dashboard')
+const activeMenu = ref('')
 
 const menuItems = [
-  { index: 'dashboard', title: '统计概览', icon: 'DataLine' },
-  { index: 'libraries', title: '图书馆管理', icon: 'OfficeBuilding' },
-  { index: 'seats', title: '座位管理', icon: 'Grid' },
-  { index: 'users', title: '用户管理', icon: 'User' }
+  { index: '/admin/dashboard', title: '统计概览', icon: 'DataLine' },
+  { index: '/admin/libraries', title: '图书馆管理', icon: 'OfficeBuilding' },
+  { index: '/admin/seats', title: '座位管理', icon: 'Grid' },
+  { index: '/admin/users', title: '用户管理', icon: 'User' }
 ]
-
-const handleSelect = (index: string) => {
-  router.push(`/admin/${index}`)
-}
 
 const handleLogout = () => {
   ElMessageBox.confirm('确定要退出登录吗？', '提示', {
@@ -30,6 +27,10 @@ const handleLogout = () => {
     router.push('/login')
   }).catch(() => {})
 }
+
+onMounted(() => {
+  activeMenu.value = route.path
+})
 </script>
 
 <template>
@@ -46,12 +47,11 @@ const handleLogout = () => {
         text-color="#bfcbd9"
         active-text-color="#409EFF"
         router
-        @select="handleSelect"
       >
         <el-menu-item
           v-for="item in menuItems"
           :key="item.index"
-          :index="`/admin/${item.index}`"
+          :index="item.index"
         >
           <el-icon>
             <component :is="item.icon" />

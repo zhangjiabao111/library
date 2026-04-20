@@ -86,36 +86,33 @@ const router = createRouter({
   routes
 })
 
-router.beforeEach((to, _from, next) => {
+router.beforeEach((to, _from) => {
   document.title = to.meta.title ? `${to.meta.title} - 图书馆座位预约系统` : '图书馆座位预约系统'
   
   const userStore = useUserStore()
   userStore.initFromStorage()
 
   if (to.meta.requiresAuth && !userStore.isLoggedIn) {
-    next({ name: 'Login', query: { redirect: to.fullPath } })
-    return
+    return { name: 'Login', query: { redirect: to.fullPath } }
   }
 
   if (to.meta.role && userStore.currentUser?.role !== to.meta.role) {
     if (userStore.currentUser?.role === 'admin') {
-      next({ name: 'AdminDashboard' })
+      return { name: 'AdminDashboard' }
     } else {
-      next({ name: 'Reservation' })
+      return { name: 'Reservation' }
     }
-    return
   }
 
   if (to.name === 'Login' && userStore.isLoggedIn) {
     if (userStore.currentUser?.role === 'admin') {
-      next({ name: 'AdminDashboard' })
+      return { name: 'AdminDashboard' }
     } else {
-      next({ name: 'Reservation' })
+      return { name: 'Reservation' }
     }
-    return
   }
 
-  next()
+  return true
 })
 
 export default router
