@@ -19,6 +19,15 @@ const selectedFloor = ref<number>(1)
 const selectedSeat = ref<Seat | null>(null)
 const showReservationDialog = ref(false)
 
+const showSeatDrawer = computed({
+  get: () => selectedSeat.value !== null,
+  set: (val: boolean) => {
+    if (!val) {
+      selectedSeat.value = null
+    }
+  }
+})
+
 const seatTypes = [
   { label: '全部类型', value: 'all' },
   { label: '单人座', value: 'single' },
@@ -341,7 +350,7 @@ watch(libraryStore.currentLibraryId, () => {
       </template>
     </el-dialog>
 
-    <el-drawer v-model="selectedSeat !== null" title="座位详情" size="400px">
+    <el-drawer v-model="showSeatDrawer" title="座位详情" size="400px">
       <div v-if="selectedSeat" style="padding: 20px 0;">
         <div style="text-align: center; margin-bottom: 24px;">
           <div style="font-size: 32px; font-weight: bold; color: #333;">{{ selectedSeat.number }}</div>

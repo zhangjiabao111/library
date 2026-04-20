@@ -275,7 +275,7 @@ onMounted(() => {})
             </el-button>
             <el-button
               v-else
-              type="text"
+              link
               disabled
               size="small"
             >
