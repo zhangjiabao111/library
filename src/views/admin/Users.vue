@@ -91,24 +91,37 @@ const permissionForm = reactive({
   permissions: [] as PermissionKey[]
 })
 
-const isIndeterminate = (group: { key: PermissionKey; label: string }[]): boolean => {
-  const selectedCount = group.filter(p => permissionForm.permissions.includes(p.key)).length
-  return selectedCount > 0 && selectedCount < group.length
-}
+const groupSelectionState = computed(() => {
+  const state: Record<string, { isIndeterminate: boolean; isAllSelected: boolean }> = {}
+  
+  const groups = permissionGroups.value
+  Object.entries(groups).forEach(([groupName, permissions]) => {
+    const selectedCount = permissions.filter(p => permissionForm.permissions.includes(p.key)).length
+    const totalCount = permissions.length
+    
+    state[groupName] = {
+      isIndeterminate: selectedCount > 0 && selectedCount < totalCount,
+      isAllSelected: selectedCount === totalCount && totalCount > 0
+    }
+  })
+  
+  return state
+})
 
-const isGroupAllSelected = (group: { key: PermissionKey; label: string }[]): boolean => {
-  return group.every(p => permissionForm.permissions.includes(p.key))
-}
-
-const handleGroupChange = (group: { key: PermissionKey; label: string }[], value: boolean) => {
+const handleGroupChange = (groupName: string, value: boolean) => {
+  const groups = permissionGroups.value
+  const permissions = groups[groupName]
+  
+  if (!permissions) return
+  
   if (value) {
-    group.forEach(p => {
+    permissions.forEach(p => {
       if (!permissionForm.permissions.includes(p.key)) {
         permissionForm.permissions.push(p.key)
       }
     })
   } else {
-    group.forEach(p => {
+    permissions.forEach(p => {
       const index = permissionForm.permissions.indexOf(p.key)
       if (index > -1) {
         permissionForm.permissions.splice(index, 1)
@@ -153,11 +166,16 @@ const handleEdit = (user: User) => {
 }
 
 const handlePermission = (user: User) => {
-  showPermissionDialog.value = true
   permissionForm.userId = user.id
   permissionForm.userName = user.name
   permissionForm.role = user.role
   permissionForm.permissions = [...permissionStore.getUserPermissions(user.id, user.role)]
+  showPermissionDialog.value = true
+}
+
+const handleRoleChange = (newRole: UserRole) => {
+  permissionForm.role = newRole
+  permissionForm.permissions = [...permissionStore.getPermissionsByRole(newRole)]
 }
 
 const handleDelete = (user: User) => {
@@ -239,11 +257,6 @@ const confirmPermission = () => {
   showPermissionDialog.value = false
   ElMessage.success('权限已更新')
 }
-
-watch(() => permissionForm.role, (newRole) => {
-  const defaultPerms = permissionStore.getPermissionsByRole(newRole)
-  permissionForm.permissions = [...defaultPerms]
-})
 
 onMounted(() => {})
 </script>
@@ -415,7 +428,11 @@ onMounted(() => {})
         />
         <el-form label-width="80px">
           <el-form-item label="角色">
-            <el-select v-model="permissionForm.role" style="width: 100%;">
+            <el-select 
+              v-model="permissionForm.role" 
+              style="width: 100%;"
+              @change="handleRoleChange"
+            >
               <el-option
                 v-for="option in roleSelectOptions"
                 :key="option.value"
@@ -438,23 +455,24 @@ onMounted(() => {})
         >
           <div style="display: flex; align-items: center; margin-bottom: 12px;">
             <el-checkbox
-              :model-value="isGroupAllSelected(permissions)"
-              :indeterminate="isIndeterminate(permissions)"
-              @change="(val: boolean) => handleGroupChange(permissions, val)"
+              :model-value="groupSelectionState[groupName]?.isAllSelected || false"
+              :indeterminate="groupSelectionState[groupName]?.isIndeterminate || false"
+              @change="(val: boolean) => handleGroupChange(groupName, val)"
               style="font-weight: bold; font-size: 14px;"
             >
               {{ groupName }}
             </el-checkbox>
           </div>
           <div style="display: flex; flex-wrap: wrap; gap: 16px; padding-left: 24px;">
-            <el-checkbox
-              v-for="perm in permissions"
-              :key="perm.key"
-              v-model="permissionForm.permissions"
-              :label="perm.key"
-            >
-              {{ perm.label }}
-            </el-checkbox>
+            <el-checkbox-group v-model="permissionForm.permissions">
+              <el-checkbox
+                v-for="perm in permissions"
+                :key="perm.key"
+                :value="perm.key"
+              >
+                {{ perm.label }}
+              </el-checkbox>
+            </el-checkbox-group>
           </div>
         </div>
       </div>
