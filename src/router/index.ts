@@ -76,6 +76,12 @@ const routes: RouteRecordRaw[] = [
         name: 'AdminLibraries',
         component: () => import('@/views/admin/Libraries.vue'),
         meta: { title: '图书馆管理' }
+      },
+      {
+        path: 'settings',
+        name: 'AdminSettings',
+        component: () => import('@/views/admin/Settings.vue'),
+        meta: { title: '系统设置' }
       }
     ]
   }
@@ -96,16 +102,25 @@ router.beforeEach((to, _from) => {
     return { name: 'Login', query: { redirect: to.fullPath } }
   }
 
-  if (to.meta.role && userStore.currentUser?.role !== to.meta.role) {
-    if (userStore.currentUser?.role === 'admin') {
-      return { name: 'AdminDashboard' }
-    } else {
-      return { name: 'Reservation' }
+  const userRole = userStore.currentUser?.role as string | undefined
+  const requiredRole = to.meta.role as string | undefined
+
+  if (requiredRole) {
+    const canAccess = (requiredRole === 'admin' && (userRole === 'admin' || userRole === 'super_admin')) ||
+                     (requiredRole === 'user' && (userRole === 'user' || userRole === 'admin' || userRole === 'super_admin')) ||
+                     userRole === requiredRole
+
+    if (!canAccess) {
+      if (userRole === 'admin' || userRole === 'super_admin') {
+        return { name: 'AdminDashboard' }
+      } else {
+        return { name: 'Reservation' }
+      }
     }
   }
 
   if (to.name === 'Login' && userStore.isLoggedIn) {
-    if (userStore.currentUser?.role === 'admin') {
+    if (userRole === 'admin' || userRole === 'super_admin') {
       return { name: 'AdminDashboard' }
     } else {
       return { name: 'Reservation' }

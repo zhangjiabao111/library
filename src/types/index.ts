@@ -1,10 +1,21 @@
+export type UserRole = 'user' | 'admin' | 'super_admin'
+
+export type PermissionKey = 
+  | 'seat:view' | 'seat:add' | 'seat:edit' | 'seat:delete' | 'seat:batch'
+  | 'user:view' | 'user:add' | 'user:edit' | 'user:delete' | 'user:role'
+  | 'library:view' | 'library:add' | 'library:edit' | 'library:delete'
+  | 'reservation:view' | 'reservation:cancel' | 'reservation:recycle'
+  | 'setting:view' | 'setting:edit' | 'setting:init' | 'setting:stats'
+
 export interface User {
   id: string
   username: string
   name: string
-  role: 'user' | 'admin'
+  role: UserRole
   email: string
   phone: string
+  permissions?: PermissionKey[]
+  createdAt?: string
 }
 
 export interface Library {
@@ -73,4 +84,39 @@ export interface MonthlyStat {
   month: string
   hours: number
   days: number
+}
+
+export interface SystemSettings {
+  checkInTimeout: number
+  autoRecycleEnabled: boolean
+  maxReservationsPerUser: number
+  reservationAdvanceDays: number
+  workingHoursStart: string
+  workingHoursEnd: string
+  weekendWorkingHoursStart: string
+  weekendWorkingHoursEnd: string
+}
+
+export interface StatisticsData {
+  totalUsers: number
+  activeUsersToday: number
+  totalReservations: number
+  todayReservations: number
+  completedReservations: number
+  cancelledReservations: number
+  expiredReservations: number
+  averageCheckInRate: number
+  peakHours: string[]
+  popularSeats: { seatId: string; seatNumber: string; reservationCount: number }[]
+}
+
+export interface RecycleTask {
+  id: string
+  reservationId: string
+  seatId: string
+  seatNumber: string
+  userId: string
+  userName: string
+  expireTime: string
+  status: 'pending' | 'recycled' | 'skipped'
 }
