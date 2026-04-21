@@ -14,7 +14,8 @@ const menuItems = [
   { index: '/admin/dashboard', title: '统计概览', icon: 'DataLine' },
   { index: '/admin/libraries', title: '图书馆管理', icon: 'OfficeBuilding' },
   { index: '/admin/seats', title: '座位管理', icon: 'Grid' },
-  { index: '/admin/users', title: '用户管理', icon: 'User' }
+  { index: '/admin/users', title: '用户管理', icon: 'User' },
+  { index: '/admin/settings', title: '系统设置', icon: 'Setting' }
 ]
 
 const handleLogout = () => {

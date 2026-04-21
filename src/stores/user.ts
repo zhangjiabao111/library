@@ -8,6 +8,16 @@ export const useUserStore = defineStore('user', () => {
   const isLoggedIn = ref(false)
 
   const login = (username: string, password: string): boolean => {
+    if (username === 'superadmin' && password === 'super123') {
+      const superAdmin = mockUsers.find(u => u.role === 'super_admin')
+      if (superAdmin) {
+        currentUser.value = superAdmin
+        isLoggedIn.value = true
+        localStorage.setItem('token', 'mock-super-admin-token')
+        localStorage.setItem('user', JSON.stringify(superAdmin))
+        return true
+      }
+    }
     if (username === 'admin' && password === 'admin123') {
       const admin = mockUsers.find(u => u.role === 'admin')
       if (admin) {
