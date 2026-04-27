@@ -60,6 +60,7 @@ onMounted(() => {
           background-color="transparent"
           text-color="rgba(255,255,255,0.9)"
           active-text-color="#fff"
+          popper-class="user-menu-popper"
           router
         >
           <el-menu-item v-for="item in menuItems" :key="item.index" :index="item.index">
