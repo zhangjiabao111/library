@@ -1,18 +1,17 @@
 <script setup lang="ts">
-import { ref, computed, reactive, onMounted } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { useLibraryStore } from '@/stores/library'
 import type { Library } from '@/types'
 
 const libraryStore = useLibraryStore()
 
-const libraries = ref<Library[]>([...libraryStore.libraries.value])
 const searchKeyword = ref<string>('')
 
 const filteredLibraries = computed(() => {
-  if (!searchKeyword.value) return libraries.value
+  if (!searchKeyword.value) return libraryStore.libraries
   const keyword = searchKeyword.value.toLowerCase()
-  return libraries.value.filter(l => 
+  return libraryStore.libraries.filter(l => 
     l.name.toLowerCase().includes(keyword) ||
     l.address.toLowerCase().includes(keyword)
   )
@@ -21,7 +20,7 @@ const filteredLibraries = computed(() => {
 const showAddDialog = ref(false)
 const showEditDialog = ref(false)
 
-const addForm = reactive({
+const addForm = ref({
   name: '',
   address: '',
   description: '',
@@ -30,7 +29,7 @@ const addForm = reactive({
   floors: 5
 })
 
-const editForm = reactive({
+const editForm = ref({
   id: '',
   name: '',
   address: '',
@@ -42,19 +41,19 @@ const editForm = reactive({
 
 const handleAdd = () => {
   showAddDialog.value = true
-  Object.assign(addForm, {
+  addForm.value = {
     name: '',
     address: '',
     description: '',
     openTime: '08:00',
     closeTime: '22:00',
     floors: 5
-  })
+  }
 }
 
 const handleEdit = (library: Library) => {
   showEditDialog.value = true
-  Object.assign(editForm, {
+  editForm.value = {
     id: library.id,
     name: library.name,
     address: library.address,
@@ -62,7 +61,7 @@ const handleEdit = (library: Library) => {
     openTime: library.openTime,
     closeTime: library.closeTime,
     floors: library.floors
-  })
+  }
 }
 
 const handleDelete = (library: Library) => {
@@ -75,46 +74,46 @@ const handleDelete = (library: Library) => {
       type: 'warning'
     }
   ).then(() => {
-    const index = libraries.value.findIndex(l => l.id === library.id)
+    const index = libraryStore.libraries.findIndex(l => l.id === library.id)
     if (index > -1) {
-      libraries.value.splice(index, 1)
+      libraryStore.libraries.splice(index, 1)
       ElMessage.success('删除成功')
     }
   }).catch(() => {})
 }
 
 const confirmAdd = () => {
-  if (!addForm.name || !addForm.address) {
+  if (!addForm.value.name || !addForm.value.address) {
     ElMessage.warning('请填写必填项')
     return
   }
   
   const newLibrary: Library = {
     id: `lib${Date.now()}`,
-    name: addForm.name,
-    address: addForm.address,
-    description: addForm.description,
-    openTime: addForm.openTime,
-    closeTime: addForm.closeTime,
-    floors: addForm.floors
+    name: addForm.value.name,
+    address: addForm.value.address,
+    description: addForm.value.description,
+    openTime: addForm.value.openTime,
+    closeTime: addForm.value.closeTime,
+    floors: addForm.value.floors
   }
   
-  libraries.value.push(newLibrary)
+  libraryStore.libraries.push(newLibrary)
   showAddDialog.value = false
   ElMessage.success('添加成功')
 }
 
 const confirmEdit = () => {
-  const index = libraries.value.findIndex(l => l.id === editForm.id)
+  const index = libraryStore.libraries.findIndex(l => l.id === editForm.value.id)
   if (index > -1) {
-    libraries.value[index] = {
-      ...libraries.value[index],
-      name: editForm.name,
-      address: editForm.address,
-      description: editForm.description,
-      openTime: editForm.openTime,
-      closeTime: editForm.closeTime,
-      floors: editForm.floors
+    libraryStore.libraries[index] = {
+      ...libraryStore.libraries[index],
+      name: editForm.value.name,
+      address: editForm.value.address,
+      description: editForm.value.description,
+      openTime: editForm.value.openTime,
+      closeTime: editForm.value.closeTime,
+      floors: editForm.value.floors
     }
     showEditDialog.value = false
     ElMessage.success('修改成功')
