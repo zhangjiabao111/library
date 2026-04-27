@@ -22,6 +22,14 @@ const currentReservations = computed(() => {
   )
 })
 
+const pendingReservations = computed(() => {
+  return currentReservations.value.filter(r => r.status !== 'checked_in')
+})
+
+const historyReservations = computed(() => {
+  return userReservations.value.filter(r => ['completed', 'cancelled', 'expired'].includes(r.status))
+})
+
 const getSeat = (seatId: string): Seat | undefined => {
   return libraryStore.getSeatById(seatId)
 }
@@ -173,9 +181,8 @@ onMounted(() => {})
         
         <div v-else>
           <div
-            v-for="reservation in currentReservations"
+            v-for="reservation in pendingReservations"
             :key="reservation.id"
-            v-if="reservation.status !== 'checked_in'"
             class="reservation-card"
           >
             <div style="display: flex; justify-content: space-between; align-items: flex-start;">
@@ -239,16 +246,15 @@ onMounted(() => {})
       </el-tab-pane>
       
       <el-tab-pane label="预约记录" name="history">
-        <div v-if="userReservations.filter(r => ['completed', 'cancelled', 'expired'].includes(r.status)).length === 0" class="empty-state">
+        <div v-if="historyReservations.length === 0" class="empty-state">
           <el-icon><DocumentRemove /></el-icon>
           <div style="margin-top: 16px; font-size: 16px;">暂无历史记录</div>
         </div>
         
         <div v-else>
           <div
-            v-for="reservation in userReservations"
+            v-for="reservation in historyReservations"
             :key="reservation.id"
-            v-if="['completed', 'cancelled', 'expired'].includes(reservation.status)"
             class="reservation-card"
           >
             <div style="display: flex; justify-content: space-between; align-items: flex-start;">

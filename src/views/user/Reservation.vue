@@ -227,7 +227,6 @@ watch(libraryStore.currentLibraryId, () => {
             type="date"
             placeholder="选择日期"
             format="YYYY-MM-DD"
-            value-format="YYYY-MM-DD"
             :disabled-date="(date: Date) => date < new Date(new Date().setHours(0, 0, 0, 0) - 1)"
           />
         </div>
