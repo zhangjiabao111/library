@@ -1,15 +1,16 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRouter, useRoute } from 'vue-router'
 import { ElMessageBox } from 'element-plus'
 import { useUserStore } from '@/stores/user'
 import { useLibraryStore } from '@/stores/library'
 
 const router = useRouter()
+const route = useRoute()
 const userStore = useUserStore()
 const libraryStore = useLibraryStore()
 
-const activeMenu = ref('reservation')
+const activeMenu = ref('')
 
 const currentLibraryId = computed({
   get: () => libraryStore.currentLibraryId,
@@ -19,16 +20,12 @@ const currentLibraryId = computed({
 const libraries = computed(() => libraryStore.libraries)
 
 const menuItems = [
-  { index: 'reservation', title: '座位预约', icon: 'Calendar' },
-  { index: 'checkin', title: '签到管理', icon: 'Tickets' },
-  { index: 'history', title: '预约记录', icon: 'List' },
-  { index: 'favorites', title: '我的收藏', icon: 'Star' },
-  { index: 'profile', title: '个人中心', icon: 'User' }
+  { index: '/reservation', title: '座位预约', icon: 'Calendar' },
+  { index: '/checkin', title: '签到管理', icon: 'Tickets' },
+  { index: '/history', title: '预约记录', icon: 'List' },
+  { index: '/favorites', title: '我的收藏', icon: 'Star' },
+  { index: '/profile', title: '个人中心', icon: 'User' }
 ]
-
-const handleSelect = (index: string) => {
-  router.push(`/${index}`)
-}
 
 const handleLogout = () => {
   ElMessageBox.confirm('确定要退出登录吗？', '提示', {
@@ -42,10 +39,7 @@ const handleLogout = () => {
 }
 
 onMounted(() => {
-  const path = router.currentRoute.value.path.substring(1)
-  if (menuItems.some(item => item.index === path)) {
-    activeMenu.value = path
-  }
+  activeMenu.value = route.path
 })
 </script>
 
@@ -67,7 +61,6 @@ onMounted(() => {
           text-color="rgba(255,255,255,0.9)"
           active-text-color="#fff"
           router
-          @select="handleSelect"
         >
           <el-menu-item v-for="item in menuItems" :key="item.index" :index="item.index">
             <template #title>

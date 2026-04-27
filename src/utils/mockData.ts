@@ -7,7 +7,8 @@ export const mockUsers: User[] = [
     name: '张三',
     role: 'user',
     email: 'zhangsan@example.com',
-    phone: '13800138001'
+    phone: '13800138001',
+    createdAt: '2026-01-01T00:00:00Z'
   },
   {
     id: 'u2',
@@ -15,7 +16,17 @@ export const mockUsers: User[] = [
     name: '管理员',
     role: 'admin',
     email: 'admin@library.com',
-    phone: '13900139001'
+    phone: '13900139001',
+    createdAt: '2026-01-01T00:00:00Z'
+  },
+  {
+    id: 'u3',
+    username: 'superadmin',
+    name: '超级管理员',
+    role: 'super_admin',
+    email: 'superadmin@library.com',
+    phone: '13900139002',
+    createdAt: '2026-01-01T00:00:00Z'
   }
 ]
 

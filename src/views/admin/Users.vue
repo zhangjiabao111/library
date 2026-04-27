@@ -1,8 +1,11 @@
 <script setup lang="ts">
-import { ref, computed, reactive, onMounted } from 'vue'
+import { ref, computed, reactive, onMounted, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { mockUsers } from '@/utils/mockData'
-import type { User } from '@/types'
+import { usePermissionStore, permissionLabels } from '@/stores/permission'
+import type { User, UserRole, PermissionKey } from '@/types'
+
+const permissionStore = usePermissionStore()
 
 const users = ref<User[]>([...mockUsers])
 const searchKeyword = ref<string>('')
@@ -39,24 +42,37 @@ const totalCount = computed(() => filteredUsers.value.length)
 
 const roleMap: Record<string, { text: string; type: string }> = {
   user: { text: '普通用户', type: '' },
-  admin: { text: '管理员', type: 'danger' }
+  admin: { text: '管理员', type: 'danger' },
+  super_admin: { text: '超级管理员', type: 'warning' }
 }
 
 const roleOptions = [
   { label: '全部角色', value: 'all' },
   { label: '普通用户', value: 'user' },
-  { label: '管理员', value: 'admin' }
+  { label: '管理员', value: 'admin' },
+  { label: '超级管理员', value: 'super_admin' }
 ]
+
+const roleSelectOptions = [
+  { label: '普通用户', value: 'user' },
+  { label: '管理员', value: 'admin' },
+  { label: '超级管理员', value: 'super_admin' }
+]
+
+const permissionGroups = computed(() => {
+  return permissionStore.getPermissionGroups()
+})
 
 const showAddDialog = ref(false)
 const showEditDialog = ref(false)
+const showPermissionDialog = ref(false)
 
 const addForm = reactive({
   username: '',
   name: '',
   email: '',
   phone: '',
-  role: 'user' as 'user' | 'admin'
+  role: 'user' as UserRole
 })
 
 const editForm = reactive({
@@ -65,8 +81,66 @@ const editForm = reactive({
   name: '',
   email: '',
   phone: '',
-  role: 'user' as 'user' | 'admin'
+  role: 'user' as UserRole
 })
+
+const permissionForm = reactive({
+  userId: '',
+  userName: '',
+  role: 'user' as UserRole,
+  permissions: [] as PermissionKey[]
+})
+
+const groupSelectionState = computed(() => {
+  const state: Record<string, { isIndeterminate: boolean; isAllSelected: boolean }> = {}
+  
+  const groups = permissionGroups.value
+  Object.entries(groups).forEach(([groupName, permissions]) => {
+    const selectedCount = permissions.filter(p => permissionForm.permissions.includes(p.key)).length
+    const totalCount = permissions.length
+    
+    state[groupName] = {
+      isIndeterminate: selectedCount > 0 && selectedCount < totalCount,
+      isAllSelected: selectedCount === totalCount && totalCount > 0
+    }
+  })
+  
+  return state
+})
+
+const handleGroupChange = (groupName: string, value: boolean) => {
+  const groups = permissionGroups.value
+  const permissions = groups[groupName]
+  
+  if (!permissions) return
+  
+  if (value) {
+    permissions.forEach(p => {
+      if (!permissionForm.permissions.includes(p.key)) {
+        permissionForm.permissions.push(p.key)
+      }
+    })
+  } else {
+    permissions.forEach(p => {
+      const index = permissionForm.permissions.indexOf(p.key)
+      if (index > -1) {
+        permissionForm.permissions.splice(index, 1)
+      }
+    })
+  }
+}
+
+const getUserPermissionDisplay = (user: User): string => {
+  const perms = permissionStore.getUserPermissions(user.id, user.role)
+  if (perms.length >= Object.keys(permissionLabels).length) {
+    return '全部权限'
+  }
+  if (perms.length > 0) {
+    const groups = new Set(perms.map(p => permissionLabels[p]?.group))
+    return Array.from(groups).join(', ')
+  }
+  return '无权限'
+}
 
 const handleAdd = () => {
   showAddDialog.value = true
@@ -91,7 +165,25 @@ const handleEdit = (user: User) => {
   })
 }
 
+const handlePermission = (user: User) => {
+  permissionForm.userId = user.id
+  permissionForm.userName = user.name
+  permissionForm.role = user.role
+  permissionForm.permissions = [...permissionStore.getUserPermissions(user.id, user.role)]
+  showPermissionDialog.value = true
+}
+
+const handleRoleChange = (newRole: UserRole) => {
+  permissionForm.role = newRole
+  permissionForm.permissions = [...permissionStore.getPermissionsByRole(newRole)]
+}
+
 const handleDelete = (user: User) => {
+  if (user.role === 'super_admin') {
+    ElMessage.warning('超级管理员无法删除')
+    return
+  }
+  
   ElMessageBox.confirm(
     `确定要删除用户 ${user.name} 吗？`,
     '删除确认',
@@ -135,7 +227,8 @@ const confirmAdd = () => {
     name: addForm.name,
     email: addForm.email,
     phone: addForm.phone,
-    role: addForm.role
+    role: addForm.role,
+    createdAt: new Date().toISOString()
   }
   
   users.value.push(newUser)
@@ -157,6 +250,12 @@ const confirmEdit = () => {
     showEditDialog.value = false
     ElMessage.success('修改成功')
   }
+}
+
+const confirmPermission = () => {
+  permissionStore.setUserPermissions(permissionForm.userId, [...permissionForm.permissions])
+  showPermissionDialog.value = false
+  ElMessage.success('权限已更新')
 }
 
 onMounted(() => {})
@@ -207,19 +306,29 @@ onMounted(() => {})
       <el-table :data="paginatedUsers" stripe border>
         <el-table-column prop="username" label="用户名" width="120" />
         <el-table-column prop="name" label="姓名" width="100" />
-        <el-table-column prop="role" label="角色" width="100">
+        <el-table-column prop="role" label="角色" width="120">
           <template #default="{ row }">
-            <el-tag :type="roleMap[row.role].type">
-              {{ roleMap[row.role].text }}
+            <el-tag :type="roleMap[row.role]?.type">
+              {{ roleMap[row.role]?.text }}
+            </el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column label="权限摘要">
+          <template #default="{ row }">
+            <el-tag type="info" size="small">
+              {{ getUserPermissionDisplay(row) }}
             </el-tag>
           </template>
         </el-table-column>
         <el-table-column prop="email" label="邮箱" />
         <el-table-column prop="phone" label="手机号" width="130" />
-        <el-table-column label="操作" width="240" fixed="right">
+        <el-table-column label="操作" width="320" fixed="right">
           <template #default="{ row }">
             <el-button type="primary" size="small" @click="handleEdit(row)">
               编辑
+            </el-button>
+            <el-button type="success" size="small" @click="handlePermission(row)">
+              权限
             </el-button>
             <el-button type="warning" size="small" @click="handleResetPassword(row)">
               重置密码
@@ -227,7 +336,7 @@ onMounted(() => {})
             <el-button
               type="danger"
               size="small"
-              :disabled="row.role === 'admin'"
+              :disabled="row.role === 'super_admin'"
               @click="handleDelete(row)"
             >
               删除
@@ -263,8 +372,12 @@ onMounted(() => {})
         </el-form-item>
         <el-form-item label="角色">
           <el-select v-model="addForm.role" style="width: 100%;">
-            <el-option label="普通用户" value="user" />
-            <el-option label="管理员" value="admin" />
+            <el-option
+              v-for="option in roleSelectOptions"
+              :key="option.value"
+              :label="option.label"
+              :value="option.value"
+            />
           </el-select>
         </el-form-item>
       </el-form>
@@ -290,14 +403,83 @@ onMounted(() => {})
         </el-form-item>
         <el-form-item label="角色">
           <el-select v-model="editForm.role" style="width: 100%;">
-            <el-option label="普通用户" value="user" />
-            <el-option label="管理员" value="admin" />
+            <el-option
+              v-for="option in roleSelectOptions"
+              :key="option.value"
+              :label="option.label"
+              :value="option.value"
+            />
           </el-select>
         </el-form-item>
       </el-form>
       <template #footer>
         <el-button @click="showEditDialog = false">取消</el-button>
         <el-button type="primary" @click="confirmEdit">确定</el-button>
+      </template>
+    </el-dialog>
+
+    <el-dialog v-model="showPermissionDialog" title="权限配置" width="600px">
+      <div style="margin-bottom: 16px;">
+        <el-alert
+          :title="'用户：' + permissionForm.userName"
+          type="info"
+          :closable="false"
+          style="margin-bottom: 16px;"
+        />
+        <el-form label-width="80px">
+          <el-form-item label="角色">
+            <el-select 
+              v-model="permissionForm.role" 
+              style="width: 100%;"
+              @change="handleRoleChange"
+            >
+              <el-option
+                v-for="option in roleSelectOptions"
+                :key="option.value"
+                :label="option.label"
+                :value="option.value"
+              />
+            </el-select>
+            <div style="margin-top: 8px; font-size: 12px; color: #909399;">
+              切换角色将恢复该角色的默认权限
+            </div>
+          </el-form-item>
+        </el-form>
+      </div>
+      
+      <div style="max-height: 400px; overflow-y: auto;">
+        <div
+          v-for="(permissions, groupName) in permissionGroups"
+          :key="groupName"
+          style="margin-bottom: 20px;"
+        >
+          <div style="display: flex; align-items: center; margin-bottom: 12px;">
+            <el-checkbox
+              :model-value="groupSelectionState[groupName]?.isAllSelected || false"
+              :indeterminate="groupSelectionState[groupName]?.isIndeterminate || false"
+              @change="(val: boolean) => handleGroupChange(groupName, val)"
+              style="font-weight: bold; font-size: 14px;"
+            >
+              {{ groupName }}
+            </el-checkbox>
+          </div>
+          <div style="display: flex; flex-wrap: wrap; gap: 16px; padding-left: 24px;">
+            <el-checkbox-group v-model="permissionForm.permissions">
+              <el-checkbox
+                v-for="perm in permissions"
+                :key="perm.key"
+                :value="perm.key"
+              >
+                {{ perm.label }}
+              </el-checkbox>
+            </el-checkbox-group>
+          </div>
+        </div>
+      </div>
+      
+      <template #footer>
+        <el-button @click="showPermissionDialog = false">取消</el-button>
+        <el-button type="primary" @click="confirmPermission">确定</el-button>
       </template>
     </el-dialog>
   </div>
